@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>积分兑换小程序</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 20px;
+  }
+  .container {
+    width: 100%;
+    max-width: 420px;
+    background: #fff;
+    border-radius: 20px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+    overflow: hidden;
+  }
+  .header {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: #fff;
+    padding: 30px 20px;
+    text-align: center;
+  }
+  .header h1 { font-size: 22px; margin-bottom: 8px; }
+  .header p { font-size: 13px; opacity: 0.85; }
+  .points-display {
+    background: #f7f8ff;
+    margin: 20px;
+    padding: 20px;
+    border-radius: 14px;
+    text-align: center;
+    border: 2px dashed #667eea;
+  }
+  .points-display .label { font-size: 13px; color: #888; margin-bottom: 6px; }
+  .points-display .value { font-size: 36px; font-weight: 700; color: #667eea; }
+  .points-display .unit { font-size: 14px; color: #666; margin-left: 4px; }
+  .section { padding: 0 20px 20px; }
+  .section-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+  }
+  .section-title::before {
+    content: '';
+    width: 4px;
+    height: 16px;
+    background: #667eea;
+    border-radius: 2px;
+    margin-right: 8px;
+  }
+  .items-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .item-card {
+    background: #f7f8ff;
+    border: 2px solid transparent;
+    border-radius: 12px;
+    padding: 16px 12px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    user-select: none;
+  }
+  .item-card:hover:not(.disabled) { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(102,126,234,0.25); }
+  .item-card:active:not(.disabled) { transform: scale(0.97); }
+  .item-card.available { border-color: #667eea; background: linear-gradient(135deg, #eef1ff, #f7f8ff); }
+  .item-card.disabled { opacity: 0.45; cursor: not-allowed; border-color: #e0e0e0; background: #f5f5f5; }
+  .item-icon { font-size: 36px; margin-bottom: 8px; }
+  .item-name { font-size: 15px; font-weight: 600; color: #333; margin-bottom: 4px; }
+  .item-cost { font-size: 13px; color: #667eea; font-weight: 500; }
+  .item-card.disabled .item-cost { color: #aaa; }
+  .btn-row { padding: 0 20px 20px; display: flex; gap: 10px; }
+  .btn {
+    flex: 1;
+    padding: 14px;
+    border: none;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: #fff;
+  }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-secondary {
+    background: #f0f0f0;
+    color: #666;
+  }
+  .btn-start {
+    width: calc(100% - 40px);
+    margin: 10px 20px 20px;
+  }
+  .msg {
+    margin: 0 20px 16px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-size: 14px;
+    text-align: center;
+    animation: slideDown 0.3s ease;
+  }
+  .msg-success { background: #e8f8ee; color: #1a9e48; }
+  .msg-error { background: #fde8e8; color: #c9302c; }
+  .msg-info { background: #eef1ff; color: #5a67d8; }
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .input-wrap { padding: 20px; }
+  .input-wrap input {
+    width: 100%;
+    padding: 14px;
+    border: 2px solid #e0e0e0;
+    border-radius: 10px;
+    font-size: 16px;
+    outline: none;
+    transition: border-color 0.2s;
+    text-align: center;
+  }
+  .input-wrap input:focus { border-color: #667eea; }
+  .hidden { display: none; }
+  .empty-hint {
+    text-align: center;
+    padding: 40px 20px;
+    color: #999;
+    font-size: 14px;
+  }
+  .reset-btn {
+    display: block;
+    text-align: center;
+    margin: 10px auto 20px;
+    font-size: 13px;
+    color: #888;
+    text-decoration: underline;
+    cursor: pointer;
+    border: none;
+    background: none;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>🎁 积分兑换小程序</h1>
+    <p>用校园积分兑换学习用品</p>
+  </div>
+
+  <!-- 开始页面 -->
+  <div id="start-screen">
+    <div class="points-display">
+      <div class="label">请输入你的校园积分</div>
+    </div>
+    <div class="input-wrap">
+      <input type="number" id="initial-points" placeholder="例如：10" min="0">
+    </div>
+    <button class="btn btn-primary btn-start" onclick="startExchange()">开始兑换</button>
+  </div>
+
+  <!-- 兑换页面 -->
+  <div id="exchange-screen" class="hidden">
+    <div class="points-display">
+      <div class="label">当前剩余积分</div>
+      <span class="value" id="points-value">0</span><span class="unit">积分</span>
+    </div>
+
+    <div id="msg-area"></div>
+
+    <div class="section">
+      <div class="section-title">可兑换物品</div>
+      <div class="items-grid" id="items-grid"></div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="confirmEnd()">结束兑换</button>
+      <button class="btn btn-primary" onclick="reset()">重新开始</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const ITEMS = [
+    { name: '铅笔',   cost: 1, icon: '✏️' },
+    { name: '橡皮',   cost: 2, icon: '🧽' },
+    { name: '作业本', cost: 3, icon: '📓' },
+    { name: '文具盒', cost: 5, icon: '🎒' }
+  ];
+
+  let points = 0;
+
+  function startExchange() {
+    const input = document.getElementById('initial-points').value.trim();
+    if (!input) { showMsg('请先输入你的积分', 'error'); return; }
+    points = parseInt(input);
+    if (isNaN(points) || points < 0) { showMsg('积分必须是 0 或正整数', 'error'); return; }
+    document.getElementById('start-screen').classList.add('hidden');
+    document.getElementById('exchange-screen').classList.remove('hidden');
+    renderItems();
+  }
+
+  function renderItems() {
+    document.getElementById('points-value').textContent = points;
+    const grid = document.getElementById('items-grid');
+    grid.innerHTML = '';
+    if (points <= 0) {
+      grid.innerHTML = '<div class="empty-hint" style="grid-column: span 2;">😢 积分已用完，无法兑换</div>';
+      return;
+    }
+    ITEMS.forEach(item => {
+      const affordable = item.cost <= points;
+      const card = document.createElement('div');
+      card.className = 'item-card ' + (affordable ? 'available' : 'disabled');
+      card.innerHTML = `
+        <div class="item-icon">${item.icon}</div>
+        <div class="item-name">${item.name}</div>
+        <div class="item-cost">${item.cost} 积分</div>
+      `;
+      if (affordable) card.onclick = () => doExchange(item);
+      grid.appendChild(card);
+    });
+  }
+
+  function doExchange(item) {
+    if (points < item.cost) {
+      showMsg(`积分不足！兑换 ${item.name} 需要 ${item.cost} 积分`, 'error');
+      return;
+    }
+    points -= item.cost;
+    showMsg(`✅ 兑换成功！获得 ${item.icon} ${item.name}，剩余 ${points} 积分`, 'success');
+    renderItems();
+  }
+
+  function showMsg(text, type) {
+    const area = document.getElementById('msg-area');
+    const el = document.createElement('div');
+    el.className = 'msg msg-' + type;
+    el.textContent = text;
+    area.innerHTML = '';
+    area.appendChild(el);
+    setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.4s'; }, 2500);
+    setTimeout(() => { if (el.parentNode) el.remove(); }, 3000);
+  }
+
+  function confirmEnd() {
+    if (confirm(`确定要结束兑换吗？你当前剩余 ${points} 积分`)) {
+      showMsg(`👋 感谢使用！最终剩余 ${points} 积分`, 'info');
+      setTimeout(reset, 1500);
+    }
+  }
+
+  function reset() {
+    document.getElementById('exchange-screen').classList.add('hidden');
+    document.getElementById('start-screen').classList.remove('hidden');
+    document.getElementById('initial-points').value = '';
+    document.getElementById('msg-area').innerHTML = '';
+    points = 0;
+  }
+</script>
+</body>
+</html>
